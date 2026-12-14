@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Gaya Motion: antara muka pegas</title>
+<link rel="stylesheet" href="../_bersama/asas.css">
+<style>
+  body { background: #F3F5FA; color: #0E1630; }
+  .label-gaya { color: #2F5BEA; }
+  .kaki { color: #7A849E; }
+  .tajuk { position: absolute; left: 72px; top: 190px; font-size: 92px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+  .kad { position: absolute; left: 72px; width: 936px; height: 250px; border-radius: 44px; background: #fff;
+         box-shadow: 0 24px 60px rgba(20, 40, 90, .12); display: flex; align-items: center; padding: 0 56px; box-sizing: border-box;
+         transform-origin: 50% 50%; }
+  .kad .ikon { width: 120px; height: 120px; border-radius: 34px; margin-right: 44px; flex: none; }
+  .kad .teks small { display: block; font-size: 32px; color: #69728C; }
+  .kad .teks b { display: block; font-size: 76px; font-weight: 800; letter-spacing: -.02em; }
+  .suis { position: absolute; left: 72px; top: 1560px; width: 300px; height: 140px; border-radius: 70px; background: #D5DBEA; }
+  .suis i { position: absolute; top: 14px; left: 14px; width: 112px; height: 112px; border-radius: 50%; background: #fff;
+            box-shadow: 0 8px 20px rgba(0,0,0,.18); }
+  .suis-label { position: absolute; left: 410px; top: 1590px; font-size: 44px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="pentas">
+  <div class="label-gaya">Motion · antara muka pegas</div>
+  <div class="tajuk" id="tajuk">Status<br>Kutipan Data</div>
+  <div class="kad" id="k0" style="top:560px"><div class="ikon" style="background:#2F5BEA"></div><div class="teks"><small>Responden</small><b id="n0">0</b></div></div>
+  <div class="kad" id="k1" style="top:850px"><div class="ikon" style="background:#18B486"></div><div class="teks"><small>Kadar respons</small><b id="n1">0%</b></div></div>
+  <div class="kad" id="k2" style="top:1140px"><div class="ikon" style="background:#F2A33A"></div><div class="teks"><small>Borang disemak</small><b id="n2">0</b></div></div>
+  <div class="suis" id="suis"><i id="tombol"></i></div>
+  <div class="suis-label" id="suisLabel">Mod semakan</div>
+  <div class="kaki"><span>Contoh templat</span><span>Motion · MIT</span></div>
+</div>
+<script src="../_bersama/asas.js"></script>
+<script src="/node_modules/motion/dist/motion.js"></script>
+<script>
+  const { spring, mix, mixColor, interpolate, backOut } = Motion;
+
+  // Penjana pegas Motion adalah fungsi masa tulen: next(ms).value bergantung pada ms sahaja.
+  const cache = new Map();
+  function pegas(t, mula, { kekakuan = 170, redaman = 14, jisim = 1 } = {}) {
+    const k = `${kekakuan}/${redaman}/${jisim}`;
+    if (!cache.has(k)) cache.set(k, spring({ keyframes: [0, 1], stiffness: kekakuan, damping: redaman, mass: jisim }));
+    const ms = (t - mula) * 1000;
+    return ms <= 0 ? 0 : cache.get(k).next(ms).value;
+  }
+  const $ = id => document.getElementById(id);
+  const nombor = n => Math.round(n).toLocaleString('en-US');
+  const ketukLatar = mixColor('#D5DBEA', '#2F5BEA');
+
+  function seek(t) {
+    // Tajuk: masuk dengan pegas lembut
+    const pt = pegas(t, 0.1, { kekakuan: 120, redaman: 16 });
+    $('tajuk').style.transform = `translateY(${mix(80, 0, pt)}px)`;
+    $('tajuk').style.opacity = Math.min(1, pt * 1.4);
+
+    // Kad: masuk berperingkat dari bawah, melantun sedikit (overshoot pegas)
+    [0, 1, 2].forEach(i => {
+      const p = pegas(t, 0.5 + i * 0.18);
+      const keluar = pegas(t, 6.3 + i * 0.08, { kekakuan: 260, redaman: 24 });
+      const k = $('k' + i);
+      k.style.transform = `translateY(${mix(420, 0, p) + mix(0, -260, keluar)}px) scale(${mix(.8, 1, p)}) rotate(${mix(6, 0, p)}deg)`;
+      k.style.opacity = Math.max(0, Math.min(1, p * 1.5) - keluar * 1.2);
+    });
+    // Nombor dalam kad dikira dengan pegas yang lebih perlahan
+    $('n0').textContent = nombor(1248 * pegas(t, 1.0, { kekakuan: 40, redaman: 14 }));
+    $('n1').textContent = Math.round(87 * pegas(t, 1.2, { kekakuan: 40, redaman: 14 })) + '%';
+    $('n2').textContent = nombor(1086 * pegas(t, 1.4, { kekakuan: 40, redaman: 14 }));
+
+    // Kad tengah "dipilih": membesar dan kembali (pegas kaku)
+    const pilih = pegas(t, 3.4, { kekakuan: 300, redaman: 18 }) - pegas(t, 4.6, { kekakuan: 300, redaman: 22 });
+    $('k1').style.transform += ` scale(${1 + .06 * pilih})`;
+    $('k1').style.boxShadow = `0 ${24 + 30 * pilih}px ${60 + 40 * pilih}px rgba(20,40,90,${.12 + .1 * pilih})`;
+
+    // Suis togol: tombol meluncur dengan pegas, warna latar bercampur
+    const s = pegas(t, 2.6, { kekakuan: 400, redaman: 20 }) - pegas(t, 5.4, { kekakuan: 400, redaman: 20 });
+    const masukSuis = pegas(t, 1.8, { kekakuan: 200, redaman: 15 }) - pegas(t, 6.6, { kekakuan: 260, redaman: 26 });
+    $('tombol').style.transform = `translateX(${mix(0, 160, s)}px) scaleX(${1 + .25 * Math.abs(s - Math.round(s))})`;
+    $('suis').style.background = ketukLatar(Math.min(1, Math.max(0, s)));
+    $('suis').style.transform = `scale(${masukSuis})`;
+    $('suisLabel').style.opacity = Math.max(0, masukSuis);
+    $('suisLabel').style.transform = `translateX(${mix(-40, 0, masukSuis)}px)`;
+    $('tajuk').style.opacity = Math.min(1, pt * 1.4) - pegas(t, 6.5, { kekakuan: 200, redaman: 26 });
+  }
+
+  Gaya.daftar({ tempoh: 7.5, seek });
+</script>
+</body>
+</html>

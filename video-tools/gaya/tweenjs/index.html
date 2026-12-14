@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Gaya TweenJS: laluan berantai</title>
+<link rel="stylesheet" href="../_bersama/asas.css">
+<style> canvas { position: absolute; inset: 0; } </style>
+</head>
+<body>
+<div class="pentas">
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <div class="label-gaya">TweenJS · laluan berantai</div>
+  <div class="kaki"><span>Contoh templat</span><span>TweenJS (CreateJS) · MIT</span></div>
+</div>
+<script src="../_bersama/asas.js"></script>
+<script src="/node_modules/tweenjs/lib/tweenjs.min.js"></script>
+<script>
+  // TweenJS menganimasi sifat objek JavaScript biasa; kanvas dilukis semula daripada objek itu.
+  const { Tween, Timeline, Ease } = createjs;
+  const ctx = document.getElementById('c').getContext('2d');
+  const FONT = '"Inter", "DejaVu Sans", sans-serif';
+
+  // Hentian kerja luar (contoh): penanda bergerak dari satu rumah ke rumah seterusnya
+  const HENTI = [
+    { x: 200, y: 1460, n: 'Mula' }, { x: 380, y: 1150, n: 'Rumah 1' }, { x: 760, y: 1050, n: 'Rumah 2' },
+    { x: 860, y: 720, n: 'Rumah 3' }, { x: 470, y: 620, n: 'Rumah 4' }, { x: 260, y: 360, n: 'Selesai' },
+  ];
+  const penanda = { x: HENTI[0].x, y: HENTI[0].y, skala: 0, denyut: 0 };
+  const jejak = { panjang: 0 };                // 0..5: berapa segmen telah dilalui
+  const tajuk = { alfa: 0, y: 1660 };
+  const hentiSkala = HENTI.map(() => ({ s: 0 }));
+  const semua = { alfa: 1 };                   // pudar keluar keseluruhan di hujung
+
+  // Satu tween berantai: .to() -> .wait() -> .to() ... seperti garis masa After Effects
+  let tw = Tween.get(penanda, { paused: true }).to({ skala: 1 }, 500, Ease.backOut);
+  HENTI.slice(1).forEach(h => { tw = tw.to({ x: h.x, y: h.y }, 650, Ease.quartInOut).to({ denyut: 1 }, 120).to({ denyut: 0 }, 240); });
+  tw.to({ skala: 0 }, 400, Ease.backIn);
+  const twJejak = Tween.get(jejak, { paused: true }).wait(500);
+  HENTI.slice(1).forEach((_, i) => { twJejak.to({ panjang: i + 1 }, 650, Ease.quartInOut).wait(360); });
+  const twTajuk = Tween.get(tajuk, { paused: true }).wait(300).to({ alfa: 1, y: 1620 }, 700, Ease.cubicOut)
+    .wait(5300).to({ alfa: 0 }, 400);
+  const twHenti = hentiSkala.map((h, i) => Tween.get(h, { paused: true }).wait(100 + i * 120).to({ s: 1 }, 500, Ease.elasticOut)
+    .wait(5600 - i * 120).to({ s: 0 }, 300, Ease.backIn));
+
+  const twSemua = Tween.get(semua, { paused: true }).wait(6600).to({ alfa: 0 }, 500, Ease.quadIn);
+
+  // Semua tween dalam satu Timeline yang dijeda; seek = setPosition(ms)
+  const garis = new Timeline({ paused: true });
+  garis.addTween(tw, twJejak, twTajuk, twSemua, ...twHenti);
+
+  function lukis() {
+    ctx.clearRect(0, 0, 1080, 1920);
+    ctx.globalAlpha = semua.alfa;
+    // laluan penuh (pudar) dan jejak yang telah dilalui
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.setLineDash([2, 26]); ctx.lineWidth = 12; ctx.strokeStyle = '#2A3A6A';
+    ctx.beginPath(); HENTI.forEach((h, i) => i ? ctx.lineTo(h.x, h.y) : ctx.moveTo(h.x, h.y)); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineWidth = 12; ctx.strokeStyle = '#5BE3B0';
+    ctx.beginPath(); ctx.moveTo(HENTI[0].x, HENTI[0].y);
+    const penuh = Math.floor(jejak.panjang), baki = jejak.panjang - penuh;
+    for (let i = 1; i <= penuh; i++) ctx.lineTo(HENTI[i].x, HENTI[i].y);
+    if (penuh < HENTI.length - 1 && baki > 0) {
+      const a = HENTI[penuh], b = HENTI[penuh + 1];
+      ctx.lineTo(a.x + (b.x - a.x) * baki, a.y + (b.y - a.y) * baki);
+    }
+    ctx.stroke();
+    // hentian
+    HENTI.forEach((h, i) => {
+      const s = hentiSkala[i].s, sampai = jejak.panjang >= i;
+      ctx.save(); ctx.translate(h.x, h.y); ctx.scale(s, s);
+      ctx.fillStyle = sampai ? '#5BE3B0' : '#2A3A6A';
+      ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#F4F6FB'; ctx.font = `600 34px ${FONT}`; ctx.textAlign = 'center';
+      ctx.fillText(h.n, 0, -56);
+      ctx.restore();
+    });
+    // penanda + denyut ketibaan
+    ctx.save(); ctx.translate(penanda.x, penanda.y);
+    if (penanda.denyut > 0) {
+      ctx.strokeStyle = `rgba(255,209,102,${1 - penanda.denyut * .6})`; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(0, 0, 50 + 60 * penanda.denyut, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.scale(penanda.skala, penanda.skala);
+    ctx.fillStyle = '#FFD166'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0A1330'; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // tajuk
+    ctx.globalAlpha = tajuk.alfa * semua.alfa; ctx.fillStyle = '#F4F6FB'; ctx.font = `800 92px ${FONT}`; ctx.textAlign = 'left';
+    ctx.fillText('Laluan Kerja Luar', 72, tajuk.y); ctx.globalAlpha = 1;
+  }
+
+  Gaya.daftar({ tempoh: 7.2, seek: t => { garis.setPosition(t * 1000); lukis(); } });
+</script>
+</body>
+</html>

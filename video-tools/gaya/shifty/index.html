@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Gaya Shifty: perlumbaan easing</title>
+<link rel="stylesheet" href="../_bersama/asas.css">
+<style>
+  .tajuk { position: absolute; left: 72px; top: 180px; font-size: 96px; font-weight: 800; line-height: 1.02; letter-spacing: -.02em; }
+  .lorong { position: absolute; left: 72px; width: 936px; height: 150px; }
+  .lorong .nama { position: absolute; left: 0; top: 0; font: 500 30px "DejaVu Sans Mono", monospace; color: #8FB4FF; }
+  .lorong .trek { position: absolute; left: 0; right: 0; top: 92px; height: 6px; border-radius: 3px; background: #1E2A55; }
+  .lorong .bola { position: absolute; left: 0; top: 60px; width: 70px; height: 70px; border-radius: 50%; }
+  .kad { position: absolute; left: 340px; top: 1560px; width: 400px; height: 150px; border-radius: 40px;
+         display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="pentas">
+  <div class="label-gaya">Shifty · perlumbaan easing</div>
+  <div class="tajuk" id="tajuk">Satu nilai,<br>enam rasa</div>
+  <div id="lorong"></div>
+  <div class="kad" id="kad">Sasaran</div>
+  <div class="kaki"><span>Contoh templat</span><span>Shifty · MIT</span></div>
+</div>
+<script src="../_bersama/asas.js"></script>
+<script src="/node_modules/shifty/dist/shifty.js"></script>
+<script>
+  const { interpolate, Tweenable } = shifty;
+  // Fungsi easing yang disertakan dengan Shifty (Tweenable.easing)
+  const EASING = ['linear', 'easeInOutQuad', 'easeOutExpo', 'easeOutBack', 'bounce', 'elastic']
+    .filter(n => n in Tweenable.easing);
+
+  const bekas = document.getElementById('lorong');
+  const lorong = EASING.map((nama, i) => {
+    const el = document.createElement('div');
+    el.className = 'lorong'; el.style.top = (520 + i * 165) + 'px';
+    el.innerHTML = `<div class="nama">${nama}</div><div class="trek"></div><div class="bola"></div>`;
+    bekas.appendChild(el);
+    return { el, bola: el.querySelector('.bola'), nama };
+  });
+  const maju = Gaya.kemajuan;
+  // Sesetengah easing Shifty (contoh 'elastic') tidak bermula tepat pada 0, jadi kunci hujungnya.
+  const antara = (dari, ke, p, ease) => p <= 0 ? { ...dari } : p >= 1 ? { ...ke } : interpolate(dari, ke, p, ease);
+
+  function seek(t) {
+    // Lorong masuk berperingkat (Shifty juga mengira kelegapan dan anjakan)
+    lorong.forEach((l, i) => {
+      const m = interpolate({ o: 0, x: -80 }, { o: 1, x: 0 }, maju(t, .3 + i * .08, .6), 'easeOutCubic');
+      const k = interpolate({ o: 1 }, { o: 0 }, maju(t, 6.5 + i * .04, .4), 'easeInQuad');
+      l.el.style.opacity = m.o * k.o;
+      l.el.style.transform = `translateX(${m.x}px)`;
+      // Perlumbaan: pergi (1.2s-3.2s) dan balik (4.0s-6.0s). Warna hex juga diinterpolasi oleh Shifty.
+      const pergi = maju(t, 1.2, 2.0), balik = maju(t, 4.0, 2.0);
+      const s = balik > 0
+        ? antara({ x: 866, c: '#5BE3B0' }, { x: 0, c: '#2F6BFF' }, balik, l.nama)
+        : antara({ x: 0, c: '#2F6BFF' }, { x: 866, c: '#5BE3B0' }, pergi, l.nama);
+      l.bola.style.transform = `translateX(${s.x}px)`;
+      l.bola.style.background = s.c;
+    });
+    // Rentetan token: Shifty mengisi setiap nombor dalam rentetan transform
+    const kad = interpolate({ tf: 'translateY(240px) rotate(-12deg) scale(0.6)', c: '#16224A' },
+                            { tf: 'translateY(0px) rotate(0deg) scale(1)', c: '#FFD166' },
+                            maju(t, 3.0, 1.0), 'easeOutBack');
+    const kadKeluar = interpolate({ o: 1 }, { o: 0 }, maju(t, 6.6, .4), 'linear');
+    const el = document.getElementById('kad');
+    el.style.transform = kad.tf; el.style.background = kad.c; el.style.color = '#0A1330';
+    el.style.opacity = Math.min(1, maju(t, 3.0, .3)) * kadKeluar.o;
+    const tj = interpolate({ o: 0, y: 60 }, { o: 1, y: 0 }, maju(t, 0, .8), 'easeOutQuart');
+    document.getElementById('tajuk').style.opacity = tj.o * kadKeluar.o;
+    document.getElementById('tajuk').style.transform = `translateY(${tj.y}px)`;
+  }
+  Gaya.daftar({ tempoh: 7.2, seek });
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Gaya Konva: rajah aliran kanvas</title>
+<link rel="stylesheet" href="../_bersama/asas.css">
+<style> #pentasKonva { position: absolute; inset: 0; } </style>
+</head>
+<body>
+<div class="pentas">
+  <div id="pentasKonva"></div>
+  <div class="label-gaya">Konva · rajah aliran kanvas</div>
+  <div class="kaki"><span>Contoh templat</span><span>Konva · MIT</span></div>
+</div>
+<script src="../_bersama/asas.js"></script>
+<script src="/node_modules/konva/konva.min.js"></script>
+<script>
+  const W = 1080, H = 1920, CX = 540, CY = 960;
+  const stage = new Konva.Stage({ container: 'pentasKonva', width: W, height: H });
+  const layer = new Konva.Layer();
+  stage.add(layer);
+  // Kumpulan luar: untuk zum masuk dan keluar keseluruhan rajah
+  const dunia = new Konva.Group({ x: CX, y: CY, offsetX: CX, offsetY: CY });
+  layer.add(dunia);
+
+  // Setiap animasi ialah Konva.Tween yang dijeda; seek(t) memanggil tween.seek(masa tempatan).
+  const jadual = [];   // { tween, mula, tempoh }
+  function tween(node, mula, tempoh, sifat, ease = Konva.Easings.EaseOut) {
+    const tw = new Konva.Tween({ node, duration: tempoh, easing: ease, ...sifat });
+    jadual.push({ tween: tw, mula, tempoh });
+  }
+
+  const tajuk = new Konva.Text({ x: 72, y: 190, text: 'Aliran Data\nBanci', fontSize: 96, fontStyle: 'bold',
+                                 fontFamily: 'Inter, DejaVu Sans, sans-serif', fill: '#F4F6FB', lineHeight: 1.05, opacity: 0 });
+  dunia.add(tajuk);
+  tween(tajuk, 0.1, 0.8, { opacity: 1, y: 160 });
+
+  const NOD = [
+    { nama: 'Borang', x: 260, y: 640, warna: '#2F6BFF' },
+    { nama: 'Semakan', x: 820, y: 640, warna: '#18B486' },
+    { nama: 'Analisis', x: 260, y: 1320, warna: '#F2A33A' },
+    { nama: 'Laporan', x: 820, y: 1320, warna: '#E2557A' },
+  ];
+
+  // Garisan dari hab ke setiap nod: tumbuh dengan menganimasikan titik hujung
+  const garisan = NOD.map((n, i) => {
+    const g = new Konva.Line({ points: [CX, CY, CX, CY], stroke: '#3A4B7A', strokeWidth: 8, lineCap: 'round' });
+    dunia.add(g);
+    tween(g, 0.9 + i * .12, .6, { points: [CX, CY, n.x, n.y] }, Konva.Easings.EaseInOut);
+    return g;
+  });
+
+  // Paket data bergerak sepanjang garisan (kedudukan dikira terus daripada t).
+  // Ditambah sebelum hab dan nod supaya paket lalu di bawahnya.
+  const paket = [];
+  NOD.forEach((n, i) => {
+    for (let k = 0; k < 3; k++) {
+      const c = new Konva.Circle({ radius: 14, fill: n.warna, opacity: 0 });
+      dunia.add(c);
+      paket.push({ c, n, fasa: k / 3, arah: i % 2 ? 1 : -1 });
+    }
+  });
+
+  // Hab di tengah
+  const hab = new Konva.Group({ x: CX, y: CY, scaleX: 0, scaleY: 0 });
+  hab.add(new Konva.Circle({ radius: 150, fill: '#16224A', stroke: '#8FB4FF', strokeWidth: 8 }));
+  hab.add(new Konva.Text({ text: 'Pangkalan\nData', fontSize: 40, fontStyle: 'bold', align: 'center', fill: '#F4F6FB',
+                           fontFamily: 'Inter, DejaVu Sans, sans-serif', width: 260, offsetX: 130, offsetY: 44 }));
+  dunia.add(hab);
+  tween(hab, 0.5, 0.9, { scaleX: 1, scaleY: 1 }, Konva.Easings.ElasticEaseOut);
+
+  // Nod satelit: muncul dengan lantunan berperingkat
+  NOD.forEach((n, i) => {
+    const g = new Konva.Group({ x: n.x, y: n.y, scaleX: 0, scaleY: 0 });
+    g.add(new Konva.Rect({ width: 300, height: 150, offsetX: 150, offsetY: 75, cornerRadius: 36, fill: n.warna }));
+    g.add(new Konva.Text({ text: n.nama, fontSize: 44, fontStyle: 'bold', fill: '#fff', align: 'center',
+                           fontFamily: 'Inter, DejaVu Sans, sans-serif', width: 300, offsetX: 150, offsetY: 24 }));
+    dunia.add(g);
+    tween(g, 1.3 + i * .15, .8, { scaleX: 1, scaleY: 1 }, Konva.Easings.BackEaseOut);
+  });
+
+  // Zum keluar di hujung
+  tween(dunia, 6.4, .8, { scaleX: .2, scaleY: .2, opacity: 0, rotation: -8 }, Konva.Easings.EaseIn);
+
+  function seek(t) {
+    for (const j of jadual) j.tween.seek(Math.min(j.tempoh, Math.max(0, t - j.mula)));
+    const hidup = Gaya.kemajuan(t, 2.2, .4);
+    for (const p of paket) {
+      let u = ((t - 2.2) * 0.45 + p.fasa) % 1;
+      if (p.arah < 0) u = 1 - u;                 // dua arah: hantar dan terima
+      p.c.position({ x: CX + (p.n.x - CX) * u, y: CY + (p.n.y - CY) * u });
+      p.c.opacity(hidup * Math.sin(Math.PI * u));
+    }
+    // Hab berdenyut perlahan selepas muncul
+    const d = 1 + .04 * Math.sin((t - 1.4) * 4) * Gaya.kemajuan(t, 1.4, .5);
+    hab.getChildren()[0].scale({ x: d, y: d });
+    layer.draw();
+  }
+  Gaya.daftar({ tempoh: 7.3, seek });
+</script>
+</body>
+</html>

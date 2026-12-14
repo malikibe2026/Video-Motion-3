@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Gaya Lottie: animasi vektor</title>
+<link rel="stylesheet" href="../_bersama/asas.css">
+<style>
+  #lottie { position: absolute; inset: 0; }
+  .tajuk { position: absolute; left: 72px; right: 72px; top: 1620px; font-size: 76px; font-weight: 800; text-align: center; }
+</style>
+</head>
+<body>
+<div class="pentas">
+  <div id="lottie"></div>
+  <div class="label-gaya">Lottie · animasi vektor</div>
+  <div class="tajuk" id="tajuk">Data disahkan</div>
+  <div class="kaki"><span>Contoh templat</span><span>lottie-web · MIT</span></div>
+</div>
+<script src="../_bersama/asas.js"></script>
+<script src="/node_modules/lottie-web/build/player/lottie.min.js"></script>
+<script>
+  // animasi.json dijana oleh buat-animasi.py. Ganti dengan fail Lottie anda sendiri
+  // (contoh eksport After Effects + Bodymovin) asalkan lesennya membenarkan.
+  fetch('animasi.json').then(r => r.json()).then(data => {
+    const anim = lottie.loadAnimation({ container: document.getElementById('lottie'), renderer: 'svg',
+                                        loop: false, autoplay: false, animationData: data });
+    anim.addEventListener('DOMLoaded', () => {
+      const tajuk = document.getElementById('tajuk');
+      const keluarKubik = x => 1 - Math.pow(1 - x, 3);
+      Gaya.daftar({ tempoh: data.op / data.fr, seek: t => {
+        anim.goToAndStop(Math.min(t * data.fr, data.op - 1), true);   // bingkai, bukan saat
+        const m = keluarKubik(Gaya.kemajuan(t, 3.4, .8)), k = Gaya.kemajuan(t, 6.6, .5);
+        tajuk.style.opacity = m - k;
+        tajuk.style.transform = `translateY(${(1 - m) * 60}px)`;
+      } });
+    });
+  });
+</script>
+</body>
+</html>
