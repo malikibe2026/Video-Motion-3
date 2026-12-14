@@ -1,0 +1,4 @@
+[submodule "contentskills"]
+	path = contentskills
+	url = https://github.com/blotato/contentskills.git
+	branch = main
