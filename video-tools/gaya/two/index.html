@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Gaya Two.js: geometri kinetik</title>
+<link rel="stylesheet" href="../_bersama/asas.css">
+<style>
+  body { background: #120B2E; }
+  #lukis { position: absolute; inset: 0; }
+  .tajuk { position: absolute; left: 72px; top: 1500px; font-size: 96px; font-weight: 800; line-height: 1.02; letter-spacing: -.02em; }
+  .sub { position: absolute; left: 76px; top: 1716px; font-size: 38px; color: #B9A8FF; }
+</style>
+</head>
+<body>
+<div class="pentas">
+  <div id="lukis"></div>
+  <div class="label-gaya" style="color:#B9A8FF">Two.js · geometri kinetik</div>
+  <div class="tajuk" id="tajuk">Dari 3 sisi<br>ke bulatan</div>
+  <div class="sub" id="sub">Bentuk bertukar mengikut rentak</div>
+  <div class="kaki"><span>Contoh templat</span><span>Two.js · MIT</span></div>
+</div>
+<script src="../_bersama/asas.js"></script>
+<script src="/node_modules/two.js/build/two.min.js"></script>
+<script>
+  const two = new Two({ type: Two.Types.svg, width: 1080, height: 1920, autostart: false })
+    .appendTo(document.getElementById('lukis'));
+  const CX = 540, CY = 820;
+  const clamp = Gaya.clamp, maju = Gaya.kemajuan;
+  const keluarBelakang = x => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const lembut = x => x * x * (3 - 2 * x);
+
+  // Gelang 18 segi empat kecil yang mengorbit
+  const orbit = [];
+  for (let i = 0; i < 18; i++) {
+    const r = two.makeRoundedRectangle(0, 0, 54, 18, 9);
+    r.noStroke(); r.fill = i % 3 === 0 ? '#FF6FB5' : '#7C5CFF';
+    orbit.push(r);
+  }
+  // Bintang di tengah dengan jejari dalam yang berdenyut
+  const bintang = two.makeStar(CX, CY, 200, 100, 8);
+  bintang.noStroke(); bintang.fill = '#FFD166';
+  // Poligon utama: bilangan sisi bertukar 3 -> 4 -> 5 -> 6 -> 8 -> 32 (hampir bulatan)
+  const poli = two.makePolygon(CX, CY, 300, 3);
+  poli.noFill(); poli.stroke = '#5EF2D6'; poli.linewidth = 18; poli.join = 'round';
+  two.add(poli);
+
+  const SISI = [[1.0, 3], [2.0, 4], [2.6, 5], [3.2, 6], [3.8, 8], [4.6, 32]];
+
+  function seek(t) {
+    const masuk = keluarBelakang(maju(t, .1, .9));
+    const keluar = lembut(maju(t, 6.4, .8));
+
+    // Poligon: tukar sisi pada setiap rentak, dengan "pop" skala
+    let sisi = 3, rentak = 0;
+    for (const [m, n] of SISI) if (t >= m) { sisi = n; rentak = m; }
+    if (poli.sides !== sisi) poli.sides = sisi;
+    const pop = 1 + .14 * Math.exp(-8 * (t - rentak)) * (t >= 1 ? 1 : 0);
+    poli.scale = masuk * pop * (1 - keluar);
+    poli.rotation = t * .5;
+    poli.linewidth = 18 + 10 * Math.exp(-8 * (t - rentak));
+
+    // Bintang: berputar bertentangan, jejari dalam berdenyut
+    bintang.outerRadius = 200; bintang.innerRadius = 100 + 45 * Math.sin(t * 3);
+    bintang.rotation = -t * 1.2;
+    bintang.scale = keluarBelakang(maju(t, .4, .8)) * (1 - keluar);
+
+    // Orbit: setiap segi empat masuk berperingkat dan mengikut bulatan
+    orbit.forEach((r, i) => {
+      const a = i / orbit.length * Math.PI * 2 + t * .8;
+      const k = keluarBelakang(maju(t, .6 + i * .05, .7));
+      const jejari = 420 + 30 * Math.sin(t * 2 + i) + 400 * keluar;
+      r.translation.set(CX + Math.cos(a) * jejari, CY + Math.sin(a) * jejari);
+      r.rotation = a + Math.PI / 2;
+      r.scale = k;
+      r.opacity = clamp(k) * (1 - keluar);
+    });
+
+    two.update();
+    const tm = lembut(maju(t, 1.2, .7)), sm = lembut(maju(t, 1.6, .7));
+    const tj = document.getElementById('tajuk'), sb = document.getElementById('sub');
+    tj.style.opacity = tm * (1 - keluar); tj.style.transform = `translateY(${(1 - tm) * 70}px)`;
+    sb.style.opacity = sm * (1 - keluar); sb.style.transform = `translateY(${(1 - sm) * 50}px)`;
+  }
+  Gaya.daftar({ tempoh: 7.3, seek });
+</script>
+</body>
+</html>

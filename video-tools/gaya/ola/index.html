@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Gaya Ola: pengikut lancar</title>
+<link rel="stylesheet" href="../_bersama/asas.css">
+<style>
+  body { background: #0B1F1A; }
+  .label-gaya { color: #7FE3C4; }
+  .tajuk { position: absolute; left: 72px; top: 180px; font-size: 96px; font-weight: 800; line-height: 1.02; letter-spacing: -.02em; }
+  .titik { position: absolute; left: 0; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; }
+  .sasaran { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border: 6px dashed #7FE3C4;
+             border-radius: 50%; box-sizing: border-box; }
+  .meter { position: absolute; left: 72px; right: 72px; top: 1500px; height: 40px; border-radius: 20px; background: #163A31; overflow: hidden; }
+  .meter i { position: absolute; left: 0; top: 0; bottom: 0; background: #7FE3C4; border-radius: 20px; }
+  .nilai { position: absolute; left: 72px; top: 1580px; font-size: 120px; font-weight: 800; color: #7FE3C4; }
+  .nilai small { font-size: 40px; color: #A9C9BF; font-weight: 500; margin-left: 20px; }
+</style>
+</head>
+<body>
+<div class="pentas">
+  <div class="label-gaya">Ola · pengikut lancar</div>
+  <div class="tajuk" id="tajuk">Bergerak lancar<br>walau sasaran lompat</div>
+  <div class="sasaran" id="sasaran"></div>
+  <div id="jejak"></div>
+  <div class="meter"><i id="meter"></i></div>
+  <div class="nilai"><span id="nilai">0</span>%<small>kadar respons</small></div>
+  <div class="kaki"><span>Contoh templat</span><span>Ola · MIT</span></div>
+</div>
+<script src="../_bersama/asas.js"></script>
+<script>Gaya.jam.pasang();  // Ola membaca `new Date`: pasang jam maya SEBELUM Ola dimuat</script>
+<script src="/node_modules/ola/ola.min.js"></script>
+<script>
+  // Ola mengekalkan halaju bila sasaran ditukar di tengah gerakan, jadi tiada sentakan.
+  // Untuk render yang tetap, keadaan dibina semula setiap bingkai: jam maya diundur ke 0,
+  // setiap perubahan sasaran dimainkan semula pada masanya, kemudian nilai dibaca pada t.
+  const LOMPAT = [   // [saat, x, y, peratus] : sasaran bertukar secara mengejut
+    [0.0, 540, 820, 0], [0.6, 260, 620, 38], [1.4, 820, 700, 54], [2.1, 760, 1180, 47],
+    [2.7, 300, 1100, 71], [3.4, 540, 880, 66], [4.1, 860, 560, 83], [4.8, 220, 900, 79], [5.6, 540, 900, 91],
+  ];
+  function nilaiPada(tau) {
+    Gaya.jam.tetapkan(0);
+    const o = Ola({ x: LOMPAT[0][1], y: LOMPAT[0][2], p: 0 }, 700);
+    for (const [s, x, y, p] of LOMPAT) {
+      if (s > tau) break;
+      Gaya.jam.tetapkan(s * 1000);
+      o.x = x; o.y = y; o.p = p;
+    }
+    Gaya.jam.tetapkan(tau * 1000);
+    return { x: o.x, y: o.y, p: o.p };
+  }
+  function sasaranPada(tau) { let s = LOMPAT[0]; for (const l of LOMPAT) if (l[0] <= tau) s = l; return s; }
+
+  const JEJAK = 8;
+  const jejak = [...Array(JEJAK)].map((_, i) => {
+    const d = document.createElement('div'); d.className = 'titik';
+    d.style.background = i === 0 ? '#FFD166' : '#7FE3C4';
+    document.getElementById('jejak').appendChild(d); return d;
+  }).reverse(); // lukis yang lama dahulu supaya titik utama di atas
+
+  function seek(t) {
+    const masuk = Gaya.kemajuan(t, 0, .6), keluar = Gaya.kemajuan(t, 6.6, .5);
+    jejak.forEach((d, k) => {
+      const i = JEJAK - 1 - k;                 // 0 = titik utama, 1.. = jejak tertinggal
+      const v = nilaiPada(Math.max(0, t - i * .05));
+      d.style.transform = `translate(${v.x}px, ${v.y}px) scale(${(1 - i / JEJAK) * masuk * (1 - keluar)})`;
+      d.style.opacity = i === 0 ? 1 : .35 * (1 - i / JEJAK);
+    });
+    const [, sx, sy] = sasaranPada(t);
+    const s = document.getElementById('sasaran');
+    s.style.transform = `translate(${sx}px, ${sy}px) rotate(${t * 90}deg)`;
+    s.style.left = s.style.top = '0px';
+    s.style.opacity = masuk * (1 - keluar);
+    const v = nilaiPada(t);
+    document.getElementById('nilai').textContent = Math.round(v.p);
+    document.getElementById('meter').style.width = v.p + '%';
+    document.getElementById('tajuk').style.opacity = masuk * (1 - keluar);
+    document.querySelector('.meter').style.opacity = document.querySelector('.nilai').style.opacity = masuk * (1 - keluar);
+  }
+  Gaya.daftar({ tempoh: 7.2, seek });
+</script>
+</body>
+</html>

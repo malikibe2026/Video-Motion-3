@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Gaya anime.js: riak berperingkat</title>
+<link rel="stylesheet" href="../_bersama/asas.css">
+<style>
+  .grid { position: absolute; left: 132px; top: 300px; width: 816px; height: 816px;
+          display: grid; grid-template-columns: repeat(9, 1fr); place-items: center; }
+  .titik { width: 46px; height: 46px; border-radius: 50%; background: #2F6BFF; }
+  .tajuk { position: absolute; left: 72px; top: 1200px; font-size: 104px; font-weight: 800;
+           line-height: 1.05; letter-spacing: -.02em; }
+  .tajuk span { display: inline-block; }
+  .sub { position: absolute; left: 76px; top: 1440px; font-size: 40px; color: #AFC2EE; }
+  .angka { position: absolute; right: 72px; top: 1440px; font-size: 64px; font-weight: 800; color: #5BE3B0; }
+  svg.carta { position: absolute; left: 72px; top: 1540px; width: 936px; height: 220px; overflow: visible; }
+</style>
+</head>
+<body>
+<div class="pentas">
+  <div class="label-gaya">anime.js · riak berperingkat</div>
+  <div class="grid" id="grid"></div>
+  <div class="tajuk" id="tajuk"></div>
+  <div class="sub" id="sub">Ringkasan prestasi suku tahun</div>
+  <div class="angka" id="angka">+0.0%</div>
+  <svg class="carta" viewBox="0 0 936 220">
+    <path id="garis" d="M0 190 L120 150 L240 165 L360 110 L480 125 L600 70 L720 85 L840 30 L936 40"
+          fill="none" stroke="#5BE3B0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div class="kaki"><span>Contoh templat</span><span>anime.js · MIT</span></div>
+</div>
+<script src="../_bersama/asas.js"></script>
+<script src="/node_modules/animejs/dist/bundles/anime.umd.min.js"></script>
+<script>
+  const { createTimeline, stagger, svg } = anime;
+
+  // 81 titik untuk grid 9x9
+  const grid = document.getElementById('grid');
+  for (let i = 0; i < 81; i++) { const d = document.createElement('div'); d.className = 'titik'; grid.appendChild(d); }
+
+  // Pecah tajuk kepada huruf (setiap huruf bergerak sendiri)
+  const tajuk = document.getElementById('tajuk');
+  'Laporan Bulanan'.split('').forEach(c => {
+    const s = document.createElement('span'); s.textContent = c === ' ' ? ' ' : c; tajuk.appendChild(s);
+  });
+
+  const tl = createTimeline({ autoplay: false, defaults: { ease: 'outExpo' } });
+  // 1. Titik muncul dari tengah, beriak keluar
+  tl.add('.titik', { scale: [0, 1], opacity: [0, 1], duration: 900, delay: stagger(45, { grid: [9, 9], from: 'center' }) }, 0)
+  // 2. Gelombang kedua: titik mengecil dan bertukar warna mengikut jarak dari sudut
+    .add('.titik', { scale: [1, .45], backgroundColor: ['#2F6BFF', '#5BE3B0'], duration: 800,
+                     delay: stagger(35, { grid: [9, 9], from: 'first' }), ease: 'inOutSine' }, 1400)
+    .add('.titik', { scale: [.45, 1], backgroundColor: ['#5BE3B0', '#2F6BFF'], duration: 800,
+                     delay: stagger(35, { grid: [9, 9], from: 'last' }), ease: 'inOutSine' }, 3000)
+  // 3. Huruf tajuk naik satu demi satu
+    .add('#tajuk span', { y: [120, 0], opacity: [0, 1], rotate: [12, 0], duration: 900, delay: stagger(40) }, 900)
+    .add('#sub', { x: [-60, 0], opacity: [0, 1], duration: 800 }, 1500)
+  // 4. Garis carta dilukis
+    .add(svg.createDrawable('#garis'), { draw: ['0 0', '0 1'], duration: 1800, ease: 'inOutQuad' }, 2000)
+  // 5. Angka muncul serentak dengan garis, dan titik berombak naik turun
+    .add('#angka', { opacity: [0, 1], scale: [.6, 1], duration: 600 }, 2000)
+    .add('.titik', { y: [0, -36, 0], duration: 1000, delay: stagger(30, { grid: [9, 9], from: 'first', axis: 'x' }), ease: 'inOutSine' }, 4300)
+  // 6. Keluar: semua beransur hilang serentak dengan riak terakhir
+    .add('.titik', { scale: 0, opacity: 0, duration: 700, delay: stagger(25, { grid: [9, 9], from: 'center' }), ease: 'inExpo' }, 5600)
+    .add(['#tajuk', '#sub', '#angka', 'svg.carta'], { opacity: [1, 0], y: [0, -40], duration: 600, ease: 'inQuad' }, 6300);
+
+  // Nombor dikira terus daripada t (pembilang tidak bergantung pada panggilan balik).
+  const angka = document.getElementById('angka');
+  const keluarQuad = x => 1 - (1 - x) * (1 - x);
+  Gaya.daftar({ tempoh: 7.2, seek: t => {
+    tl.seek(t * 1000);
+    angka.textContent = '+' + (18.4 * keluarQuad(Gaya.kemajuan(t, 2, 1.8))).toFixed(1) + '%';
+  } });
+</script>
+</body>
+</html>

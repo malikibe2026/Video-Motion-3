@@ -1,6 +1,6 @@
 # video-tools
 
-Lima alat untuk menghasilkan video dengan kod.
+Lima alat dan lapan templat gaya untuk menghasilkan video dengan kod.
 
 | Alat | Kegunaan |
 |---|---|
@@ -9,6 +9,7 @@ Lima alat untuk menghasilkan video dengan kod.
 | **HyperFrames** | HTML → video |
 | **Remotion** | React → video |
 | **Three.js** | Adegan 3D dalam video (melalui HyperFrames atau Remotion) |
+| **Templat gaya** | 8 gaya animasi: anime.js, Motion, Lottie, Konva, Two.js, Shifty, TweenJS, Ola. Eksport GIF dengan gifenc. Lihat [gaya/README.md](gaya/README.md) |
 
 ## Pasang
 
@@ -25,6 +26,7 @@ cd video-tools
 npm run ujian:hyperframes        # contoh/hyperframes-3d/out.mp4 (kiub 3D + tajuk)
 npm run ujian:remotion           # contoh/remotion/out.mp4 (tajuk melantun)
 python3 transkrip.py VIDEO.mp4   # VIDEO.srt + VIDEO.words.json
+npm run gaya -- anime            # gaya/anime/out.mp4 (templat gaya anime.js)
 ```
 
 Kalau Remotion gagal memuat turun pelayarnya sendiri, tetapkan pelayar tempatan:

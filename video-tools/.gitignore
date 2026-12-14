@@ -3,3 +3,5 @@ contoh/hyperframes-3d/vendor/
 **/out.mp4
 **/*.srt
 **/*.words.json
+gaya/*/draf.mp4
+gaya/*/out.gif
